@@ -133,8 +133,11 @@ export async function getCatalogProductsUseCase(
   const where: any = {
     isActive: true,
     isDeleted: false,
-    ...(hideOutOfStock ? { stockQuantity: { gt: 0 } } : {}),
-    ...(!isPrivileged ? { basePrice: { gt: 0 } } : {}),
+    ...(!isPrivileged
+      ? { basePrice: { gt: 0 }, stockQuantity: { gt: 0 } }
+      : hideOutOfStock
+      ? { stockQuantity: { gt: 0 } }
+      : {}),
   };
 
   // Filtro: Ofertas (por marca o categoría con promoción activa)
@@ -252,12 +255,11 @@ export async function getCatalogProductsUseCase(
     const params: unknown[] = [`%${search}%`, `%${search}%`];
     let paramIndex = 3;
 
-    if (hideOutOfStock) {
-      conditions.push(`p."stockQuantity" > 0`);
-    }
-
     if (!isPrivileged) {
       conditions.push(`p."basePrice" > 0`);
+      conditions.push(`p."stockQuantity" > 0`);
+    } else if (hideOutOfStock) {
+      conditions.push(`p."stockQuantity" > 0`);
     }
 
     if (resolvedSubcategoryIds.length > 0) {

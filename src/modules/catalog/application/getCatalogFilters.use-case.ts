@@ -48,6 +48,7 @@ export const getCatalogFiltersUseCase = unstable_cache(
     const baseProductFilter = {
       isActive: true,
       isDeleted: false,
+      basePrice: { gt: 0 },
       stockQuantity: { gt: 0 }
     };
 

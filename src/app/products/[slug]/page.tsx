@@ -66,6 +66,29 @@ export async function generateStaticParams() {
   return [];
 }
 
+// ─── Helpers SEO ────────────────────────────────────────────────────────
+function getSeoOptimizedTitle(productName: string, brandName: string): string {
+  const cleanName = productName.replace(/\s+/g, ' ').trim();
+  const upper = cleanName.toUpperCase();
+  const isRc = upper.includes('AUTO RC') || upper.includes('RADIOCONTROL');
+
+  let title = cleanName;
+  if (isRc) {
+    if (!upper.includes('RADIOCONTROL')) {
+      title = `${cleanName} (Auto Radiocontrolado)`;
+    } else if (!upper.includes('RC')) {
+      title = `${cleanName} - Auto RC`;
+    }
+  }
+
+  // Si la marca existe y no está incluida en el título, agregarla
+  if (brandName && !title.toUpperCase().includes(brandName.toUpperCase())) {
+    title = `${title} | ${brandName}`;
+  }
+
+  return title;
+}
+
 // ─── SEO Metadata ────────────────────────────────────────────────────────
 export async function generateMetadata({
   params,
@@ -75,7 +98,12 @@ export async function generateMetadata({
   try {
     const product = await getCachedProduct(slug);
     
-    if (product.sku === 'TEST-001' || Number(product.basePrice) === 0) {
+    // No indexar productos de prueba, sin precio o sin stock
+    if (
+      product.sku === 'TEST-001' ||
+      Number(product.basePrice) <= 0 ||
+      Number(product.stockQuantity) <= 0
+    ) {
       return { title: "Producto no disponible", robots: { index: false } };
     }
 
@@ -84,47 +112,40 @@ export async function generateMetadata({
         ? product.brand
         : (product.brand as any)?.name || "";
 
-    // Limpiar HTML y truncar a 155 chars para meta description
-    const rawDesc = product.description || "";
-    const cleanDesc = rawDesc
+    const cleanProductName = product.name.replace(/\s+/g, ' ').trim();
+    const finalTitle = getSeoOptimizedTitle(cleanProductName, brandName);
+
+    // Limpiar HTML y truncar para meta description asegurando valor B2B
+    const rawDesc = (product.seoDescription || product.description || "")
       .replace(/<[^>]*>/g, "")
       .replace(/\s+/g, " ")
       .trim();
-    const metaDesc =
-      cleanDesc.length > 0
-        ? cleanDesc.length > 155
-          ? cleanDesc.substring(0, 152) + "..."
-          : cleanDesc
-        : `Compra ${product.name}${brandName ? ` de ${brandName}` : ""} al mejor precio mayorista en J. Devoto.`;
+
+    const upper = cleanProductName.toUpperCase();
+    const isRc = upper.includes('AUTO RC') || upper.includes('RADIOCONTROL');
+
+    let finalDesc = "";
+    if (isRc) {
+      finalDesc = `Compra ${cleanProductName}${brandName ? ` de ${brandName}` : ""} al por mayor en Chile. Vehículo radiocontrolado (Auto RC) de alto rendimiento para distribuidores y empresas en Comercial J. Devoto.`;
+    } else if (rawDesc.length > 0) {
+      if (rawDesc.length > 105) {
+        finalDesc = `${rawDesc.substring(0, 105)}... Venta mayorista B2B en Comercial J. Devoto Chile.`;
+      } else {
+        finalDesc = `${rawDesc} Venta mayorista B2B en Comercial J. Devoto Chile.`;
+      }
+    } else {
+      finalDesc = `Compra ${cleanProductName}${brandName ? ` de ${brandName}` : ""} al por mayor en Comercial J. Devoto. Distribución a todo Chile para empresas y librerías.`;
+    }
 
     const canonicalUrl = `${baseUrl}/products/${product.slug}`;
     const ogImages = (product.images as any[]).map((img) => ({
-      url: img.url,
+      url: img.url?.startsWith("http") ? img.url : `${baseUrl}${img.url}`,
       width: 800,
       height: 800,
-      alt: `${product.name}${brandName ? ` — ${brandName}` : ""}`,
+      alt: `${cleanProductName}${brandName ? ` — ${brandName}` : ""}`,
     }));
 
-    const fallbackTitle = `${product.name}${brandName ? ` | ${brandName}` : ""}`;
-    const fallbackTitleOG = `${product.name}${brandName ? ` — ${brandName}` : ""} | J. Devoto`;
-
-    // Optimización SEO: asegurar que el nombre comercial completo del producto y la marca siempre estén presentes en el Title
-    let finalTitle = fallbackTitle;
-    if (product.seoTitle) {
-      const seoUpper = product.seoTitle.toUpperCase();
-      const nameUpper = product.name.toUpperCase();
-      const brandUpper = brandName.toUpperCase();
-
-      if (seoUpper === nameUpper || (brandUpper && seoUpper.includes(brandUpper))) {
-        finalTitle = product.seoTitle;
-      } else if (brandUpper && !seoUpper.includes(brandUpper)) {
-        finalTitle = `${product.name} - ${product.seoTitle} | ${brandName}`;
-      } else {
-        finalTitle = `${product.name} - ${product.seoTitle}`;
-      }
-    }
-    const finalTitleOG = finalTitle;
-    const finalDesc = product.seoDescription ? product.seoDescription : metaDesc;
+    const finalTitleOG = `${finalTitle} | J. Devoto`;
 
     return {
       title: finalTitle,
@@ -168,7 +189,12 @@ export default async function DynamicProductPage(props: ProductPageProps) {
   try {
     product = await getCachedProduct(params.slug);
     
-    if (Number(product.basePrice) === 0) {
+    // No permitir acceso a productos de prueba, sin precio base o sin stock
+    if (
+      product.sku === 'TEST-001' ||
+      Number(product.basePrice) <= 0 ||
+      Number(product.stockQuantity) <= 0
+    ) {
       notFound();
     }
   } catch {
@@ -207,9 +233,6 @@ export default async function DynamicProductPage(props: ProductPageProps) {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.jdevoto.cl";
   const canonicalUrl = `${baseUrl}/products/${product.slug}`;
 
-  // Precio base con IVA para el JSON-LD (el BuyBox lo actualizará con precio B2B)
-  const basePriceGross = Math.round(Number(product.basePrice) * (1 + TAX_RATE));
-
   // Extraer código de barra si existe en specifications
   const specsList = Array.isArray(product.specifications) ? (product.specifications as any[]) : [];
   const barcodeSpec = specsList.find(
@@ -217,12 +240,16 @@ export default async function DynamicProductPage(props: ProductPageProps) {
   );
   const barcodeValue = barcodeSpec?.value || null;
 
-  // JSON-LD: Producto
+  const pageTitle = getSeoOptimizedTitle(product.name, brandName);
+
+  // JSON-LD: Producto B2B sin exponer precios al público general
   const productJsonLd: Record<string, any> = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.name,
-    image: product.images.map((img: any) => img.url),
+    name: pageTitle,
+    image: (product.images as any[]).map((img: any) =>
+      img.url?.startsWith("http") ? img.url : `${baseUrl}${img.url}`
+    ),
     description: cleanDescription,
     sku: product.sku,
     mpn: product.sku,
@@ -232,41 +259,12 @@ export default async function DynamicProductPage(props: ProductPageProps) {
     offers: {
       "@type": "Offer",
       url: canonicalUrl,
-      priceCurrency: "CLP",
-      price: basePriceGross,
       availability:
-        product.stockQuantity > 0
+        Number(product.stockQuantity) > 0
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       seller: { "@type": "Organization", name: "Comercial J. Devoto" },
-      priceValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      shippingDetails: {
-        "@type": "OfferShippingDetails",
-        shippingRate: {
-          "@type": "MonetaryAmount",
-          value: "0",
-          currency: "CLP"
-        },
-        shippingDestination: {
-          "@type": "DefinedRegion",
-          addressCountry: "CL"
-        },
-        deliveryTime: {
-          "@type": "ShippingDeliveryTime",
-          handlingTime: {
-            "@type": "QuantitativeValue",
-            minValue: 1,
-            maxValue: 2,
-            unitCode: "DAY"
-          },
-          transitTime: {
-            "@type": "QuantitativeValue",
-            minValue: 1,
-            maxValue: 3,
-            unitCode: "DAY"
-          }
-        }
-      },
+      description: "Catálogo mayorista B2B para empresas y librerías en Chile. Precios disponibles tras iniciar sesión.",
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",
         applicableCountry: "CL",

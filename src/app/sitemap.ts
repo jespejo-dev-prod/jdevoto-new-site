@@ -38,11 +38,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Categorías padre (sin outlet) — indexables como páginas de categoría
+  // Categorías con productos activos, precio > 0 y stock > 0
   let categoryPages: MetadataRoute.Sitemap = [];
   try {
     const categories = await prisma.category.findMany({
-      where: { isOutlet: false },
+      where: {
+        isOutlet: false,
+        products: {
+          some: {
+            isActive: true,
+            isDeleted: false,
+            basePrice: { gt: 0 },
+            stockQuantity: { gt: 0 },
+          },
+        },
+      },
       select: { slug: true, updatedAt: true },
       orderBy: { name: 'asc' },
     });
@@ -59,11 +69,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.warn('⚠️ sitemap: no se pudo conectar a la DB para categorías.');
   }
 
-  // Páginas de producto — el mayor activo SEO
+  // Páginas de producto — solo activos, con precio > 0 y con stock > 0 (evita errores 404 en Google)
   let productPages: MetadataRoute.Sitemap = [];
   try {
     const products = await prisma.product.findMany({
-      where: { isActive: true, isDeleted: false },
+      where: {
+        isActive: true,
+        isDeleted: false,
+        basePrice: { gt: 0 },
+        stockQuantity: { gt: 0 },
+      },
       select: { slug: true, updatedAt: true },
       orderBy: { updatedAt: 'desc' },
     });

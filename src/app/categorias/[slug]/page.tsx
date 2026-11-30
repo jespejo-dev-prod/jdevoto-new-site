@@ -36,8 +36,15 @@ export async function generateMetadata(
   const shouldNoIndex = hasPagination;
 
   const readable = slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  const title = `${readable} al por mayor`;
-  const description = `Compra ${readable} al por mayor. Catálogo mayorista B2B con los mejores precios para empresas en Chile.`;
+  const isRcCategory = slug.toLowerCase().includes('radiocontrol') || slug.toLowerCase().includes('rc');
+
+  const title = isRcCategory
+    ? 'Autos RC y Radiocontrolados al por mayor'
+    : `${readable} al por mayor`;
+
+  const description = isRcCategory
+    ? 'Catálogo mayorista de autos a control remoto (Auto RC) y vehículos radiocontrolados Ninco al por mayor en Chile. Venta exclusiva para empresas y librerías en Comercial J. Devoto.'
+    : `Catálogo mayorista de ${readable.toLowerCase()} al por mayor en Chile. Abastecimiento B2B para librerías y empresas con despacho a todo el país en Comercial J. Devoto.`;
 
   // Native Next.js canonical mapping
   const canonicalUrl = `${baseUrl}/categorias/${slug}`;
