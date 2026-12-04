@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Centro de Ayuda y Soporte',
-  description: 'Resuelve tus dudas sobre la plataforma mayorista B2B J. Devoto. Preguntas frecuentes, guías de compra, facturación y contacto con soporte.',
+  title: 'Ayuda B2B: registro, pedidos y despacho',
+  description: 'Resuelve dudas sobre registro de empresas, precios y stock mayorista, cotizaciones, pedidos, facturas y despachos en J. Devoto.',
   alternates: {
     canonical: `${process.env.NEXT_PUBLIC_APP_URL || 'https://www.jdevoto.cl'}/support`,
   },

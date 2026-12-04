@@ -41,22 +41,29 @@ export async function generateMetadata(
   const hasSearch = !!searchParams.search;
   const hasPagination = Number(searchParams.page) > 1;
   const categorySlug = searchParams.category || searchParams.categoryId || '';
+  const hasOtherFilters = Object.keys(searchParams).some(
+    (key) => key !== 'category' && key !== 'categoryId'
+  );
 
-  // Búsquedas y páginas 2+ generan thin content: no indexar
-  const shouldNoIndex = hasSearch || hasPagination;
+  // Las búsquedas, páginas paginadas y combinaciones de filtros no son landings SEO.
+  const shouldNoIndex = hasSearch || hasPagination || hasOtherFilters;
 
   let title = 'Catálogo de Productos Mayorista';
   let description = 'Empresa mayorista dedicada a la distribución y comercialización de artículos escolares, didácticos, herramientas y mucho más. Precios mayoristas B2B en Chile.';
+  let categoryPath = categorySlug;
 
   if (categorySlug && !hasSearch) {
-    // Capitalizar el slug para el título
-    const readable = categorySlug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-    title = `${readable} al por mayor`;
-    description = `Compra ${readable} al por mayor. Catálogo mayorista B2B con los mejores precios para empresas en Chile.`;
+    const filtersData = await getCatalogFiltersUseCase(categorySlug);
+    const category = filtersData.categories.find((item) => item.slug === categorySlug || item.id === categorySlug);
+    const categoryName = category?.name
+      || categorySlug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    categoryPath = category?.slug || categorySlug;
+    title = `${categoryName} al por mayor en Chile`;
+    description = `Compra ${categoryName.toLowerCase()} al por mayor en J. Devoto. Catálogo B2B para librerías, comercios y empresas; registra tu empresa para consultar precios y stock.`;
   }
 
   const canonicalUrl = categorySlug
-    ? `${baseUrl}/products?category=${categorySlug}`
+    ? `${baseUrl}/categorias/${categoryPath}`
     : `${baseUrl}/products`;
 
   return {

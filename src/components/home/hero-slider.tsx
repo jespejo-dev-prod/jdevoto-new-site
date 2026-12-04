@@ -282,6 +282,10 @@ export function HeroSlider({ initialSlides }: { initialSlides?: any[] | null }) 
           className="absolute inset-0 flex flex-col md:flex-row items-center justify-between select-none"
         >
           <div className="relative z-10 flex flex-col justify-center px-6 sm:px-10 md:px-16 lg:px-24 h-full md:w-[50%] lg:w-[45%] text-left pt-6 sm:pt-10 md:pt-0">
+
+            <h1 className="mb-2 text-sm sm:text-base font-bold uppercase tracking-wide text-zinc-700">
+              Distribución mayorista para librerías, comercios y empresas en Chile
+            </h1>
             
             {/* Badge */}
             {activeSlide.badge && (
@@ -303,7 +307,7 @@ export function HeroSlider({ initialSlides }: { initialSlides?: any[] | null }) 
 
             {/* Title */}
             {activeSlide.title && (
-              <h1 className={`text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black max-w-xl leading-[1.1] tracking-tight uppercase delay-200 ${
+              <h2 className={`text-2xl sm:text-3xl md:text-5xl lg:text-6xl font-black max-w-xl leading-[1.1] tracking-tight uppercase delay-200 ${
                 activeSlide.textAnimation === 'fade' ? 'animate-in fade-in duration-500 fill-mode-both' :
                 activeSlide.textAnimation === 'slide-left' ? 'animate-in fade-in slide-in-from-left-8 duration-500 fill-mode-both' :
                 activeSlide.textAnimation === 'zoom' ? 'animate-in fade-in zoom-in-95 duration-500 fill-mode-both' :
@@ -316,7 +320,7 @@ export function HeroSlider({ initialSlides }: { initialSlides?: any[] | null }) 
                 'text-zinc-950'
               }`}>
                 {activeSlide.title}
-              </h1>
+              </h2>
             )}
 
             {/* Description */}
